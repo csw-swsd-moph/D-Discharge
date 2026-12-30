@@ -5,7 +5,7 @@
 //
 // ใส่ได้เฉพาะ "anon" หรือ "publishable" key  ห้ามใส่ service_role / sb_secret_ เด็ดขาด ไฟล์นี้ทุกคนที่เปิดเว็บมองเห็น
 window.DTRACK_CONFIG = {
-  supabaseUrl: '',      // เช่น https://xxxx.supabase.co หรือที่อยู่เซิร์ฟเวอร์บน GDCC
+  supabaseUrl: 'sb_publishable_PPM5lTmHPY93RL8Gb1FCcw_8gubibtV',      // เช่น https://xxxx.supabase.co หรือที่อยู่เซิร์ฟเวอร์บน GDCC
   supabaseAnonKey: '',
   idleMinutes: 15       // ออกจากระบบอัตโนมัติเมื่อไม่มีการใช้งาน
 };

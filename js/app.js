@@ -46,8 +46,10 @@ function onError(e) {
 }
 
 /* ======================= เข้าสู่ระบบ ======================= */
-const authShell = body => h`<main id="main" class="auth"><section class="auth-id"><img src="assets/logo.png" width="200" height="200" alt="ตราคณะกรรมการพัฒนาระบบบริการสังคมสงเคราะห์และสวัสดิการสังคม กระทรวงสาธารณสุข">
-  <h1><span class="sysname">D-Discharge</span> ระบบบันทึกและติดตาม<wbr>ผู้ป่วยจำหน่ายยาก</h1><p>โรงพยาบาลในสังกัดสำนักงานปลัดกระทรวงสาธารณสุข 12 เขตสุขภาพ</p><p>โดย คณะกรรมการพัฒนาระบบบริการสังคมสงเคราะห์และสวัสดิการสังคม</p></section><section class="auth-form">${body}</section></main>`;
+const authShell = body => h`<main id="main" class="auth"><section class="auth-id"><div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
+  <span class="seal"><img src="assets/logo.png" width="200" height="200" alt="ตราคณะกรรมการพัฒนาระบบบริการสังคมสงเคราะห์และสวัสดิการสังคม กระทรวงสาธารณสุข"></span>
+  <h1><span class="sysname">D-Discharge</span> ระบบบันทึกและติดตาม<wbr>ผู้ป่วยจำหน่ายยาก</h1><p class="scope">โรงพยาบาลในสังกัดสำนักงานปลัดกระทรวงสาธารณสุข 12 เขตสุขภาพ</p><p class="org">คณะกรรมการพัฒนาระบบบริการสังคมสงเคราะห์<wbr>และสวัสดิการสังคม</p></section>
+  <section class="auth-form"><div class="auth-card">${body}</div></section></main>`;
 
 async function loadSite() {
   try { const c = await Promise.race([live.publicConfig(), new Promise((_, no) => setTimeout(() => no(new Error('network timeout')), 8000))]); site = { demo: c.demo_enabled === true, problem: '' }; }
@@ -73,7 +75,7 @@ async function start() {
 let authStep = 'login', demoCode = false;
 // ใช้งานจริง: หน้าเดียวสำหรับทุกคน ฐานข้อมูลบอกบทบาทเอง ; สาธิต: เลือกบทบาทก่อน เพราะไม่มีบัญชีจริง
 const portal = () => { if (api === live) return null; const r = (path.match(/^\/login\/(\w+)/) || [])[1]; return D.PORTAL[r] ? r : null; };
-const steps = n => h`<ol class="steps" aria-label="ขั้นตอนเข้าสู่ระบบ">${['อีเมลและรหัสผ่าน', 'รหัสจากอีเมล', 'เข้าใช้งาน'].map((t, i) => h`<li class="${i < n ? 'done' : i === n ? 'now' : ''}" ${i === n ? h`aria-current="step"` : ''}><b>${i + 1}</b>${t}</li>`)}</ol>`;
+const steps = n => h`<ol class="steps" aria-label="ขั้นตอนเข้าสู่ระบบ">${['รหัสผ่าน', 'รหัสจากอีเมล', 'เข้าใช้งาน'].map((t, i) => h`<li class="${i < n ? 'done' : i === n ? 'now' : ''}" ${i === n ? h`aria-current="step"` : ''}><b>${i + 1}</b>${t}</li>`)}</ol>`;
 // หน้ากรอกรหัสที่ส่งทางอีเมล ใช้ร่วมกันทั้งใช้งานจริงและสาธิต
 const maskMail = m => { const [a, b] = m.split('@'); return `${a.slice(0, 2)}•••@${b}`; };
 const codeView = (mail, demo) => h`<h3 class="code-h">กรอกรหัสที่ส่งไปยังอีเมล</h3><p>ส่งรหัส 6 หลักไปที่ <b>${maskMail(mail)}</b> แล้ว ใช้ได้ภายใน 10 นาที</p>
@@ -82,13 +84,14 @@ const codeView = (mail, demo) => h`<h3 class="code-h">กรอกรหัส�
 let resendAt = 0;
 function tickResend() { const b = $('[data-act=resend]'); if (!b) return; const s = Math.ceil((resendAt - Date.now()) / 1000); b.disabled = s > 0; b.textContent = s > 0 ? `ส่งรหัสใหม่ได้ใน ${s} วินาที` : 'ส่งรหัสใหม่'; }
 setInterval(tickResend, 1000);
+document.addEventListener('change', e => { if (e.target.matches('[data-showpw]')) e.target.closest('form').elements.password.type = e.target.checked ? 'text' : 'password'; });
 const roleHead = r => h`<div class="role-head">${icon(D.PORTAL[r][0])}<div><h2>${D.ROLE[r]}</h2><p>${D.PORTAL[r][1]}</p></div></div>`;
 const roleInfo = r => h`<div class="role-info"><b>เข้าแล้วทำอะไรได้</b><ul>${D.PORTAL[r][2].map(x => h`<li>${x}</li>`)}</ul><p>${icon('lock')}${D.PORTAL[r][3]}</p></div>`;
 function loginView() {
   const r = portal(), back = h`<a class="btn link" href="#/login">${icon('back')}เลือกประเภทผู้ใช้อื่น</a>`;
-  if (api === live) return h`${site.problem && h`<p class="alert" role="alert">${site.problem}</p>`}<h2>เข้าสู่ระบบ</h2><p class="muted">ใช้อีเมลที่ได้รับเชิญ ระบบจะเปิดหน้าตามสิทธิ์ของบัญชีให้เอง</p>${steps(0)}<form data-form="login"><label>อีเมล<input name="email" type="email" autocomplete="username" required></label>
-    <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label><p class="alert" role="alert" hidden></p>
-    <button class="btn primary wide">เข้าสู่ระบบ</button><button type="button" class="btn link" data-act="forgot">ลืมรหัสผ่าน</button></form><p class="muted small">การเปิดดูข้อมูลผู้ป่วยทุกครั้งถูกบันทึกไว้ตรวจสอบย้อนหลัง</p>${site.demo && h`<div class="mode"><p><b>ยังไม่มีบัญชี หรืออยากลองก่อน</b> โหมดสาธิตใช้ข้อมูลสมมติ แยกจากข้อมูลจริงทั้งหมด</p><button class="btn ghost sm" data-act="demo-on">ทดลองโหมดสาธิต</button></div>`}`;
+  if (api === live) return h`${site.problem && h`<p class="alert" role="alert">${site.problem}</p>`}<h2>เข้าสู่ระบบ</h2><p class="muted">ใช้อีเมลที่ได้รับเชิญ ระบบจะเปิดหน้าตามสิทธิ์ของบัญชีให้เอง</p>${steps(0)}<form data-form="login"><label>อีเมล<span class="inp">${icon('mail')}<input name="email" type="email" autocomplete="username" placeholder="name@hospital.go.th" required></span></label>
+    <label>รหัสผ่าน<span class="inp">${icon('lock')}<input name="password" type="password" autocomplete="current-password" required></span></label><label class="check showpw"><input type="checkbox" data-showpw>แสดงรหัสผ่าน</label><p class="alert" role="alert" hidden></p>
+    <button class="btn primary wide">เข้าสู่ระบบ</button><button type="button" class="btn link" data-act="forgot">ลืมรหัสผ่าน</button></form><p class="audit-note">${icon('shield')}การเปิดดูข้อมูลผู้ป่วยทุกครั้งถูกบันทึกไว้ตรวจสอบย้อนหลัง</p>${site.demo && h`<div class="mode"><p><b>ยังไม่มีบัญชี</b><br>ลองใช้ด้วยข้อมูลสมมติได้</p><button class="btn ghost sm" data-act="demo-on">ทดลองโหมดสาธิต</button></div>`}`;
   if (!r) return h`${live ? h`<div class="mode demo"><p><b>กำลังอยู่ในโหมดสาธิต</b> สิ่งที่กรอกจะไม่ถูกบันทึก</p><button class="btn ghost sm" data-act="demo-off">กลับไปใช้งานจริง</button></div>` : ''}<h2>เลือกประเภทผู้ใช้งาน</h2><p class="muted">โหมดสาธิต ข้อมูลทุกรายการเป็นข้อมูลสมมติ เลือกดูหน้าเข้าระบบของแต่ละบทบาทได้</p>
     ${[['โรงพยาบาล', ['staff', 'viewer', 'hospital_admin']], ['เขตและส่วนกลาง', ['region', 'central', 'sysadmin']]].map(([t, a]) => h`<h3>${t}</h3><div class="roles">${a.map(k => h`<a class="role" href="#/login/${k}" data-role="${k}">${icon(D.PORTAL[k][0])}<span><b>${D.ROLE[k]}</b><small>${D.PORTAL[k][1]}</small></span></a>`)}</div>`)}`;
   return h`${back}${roleHead(r)}${steps(demoCode ? 1 : 0)}${demoCode

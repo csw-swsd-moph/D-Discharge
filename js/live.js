@@ -58,6 +58,8 @@ export function createLive(cfg) {
     async publicConfig() { try { return await rpc('public_config'); } catch (e) { throw new Error(/could not find the function/i.test(e.message) ? 'DB_NOT_READY' : e.message); } },
     getSystem: () => rpc('get_system'),
     setDemoEnabled: on => rpc('set_demo_enabled', { p_enabled: on }),
+    myManuals: () => rpc('my_manuals'),
+    setManuals: links => rpc('set_manuals', { p_links: links }),
     listHospitals: () => rpc('list_hospitals'),
     saveHospital: h => rpc('save_hospital', { p_data: h }),
     setHospitalActive: (code, active) => rpc('set_hospital_active', { p_code: code, p_active: active }),

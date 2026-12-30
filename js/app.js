@@ -14,7 +14,7 @@ if (isSecret(cfg.supabaseAnonKey || '')) { app.textContent = D.errText({ message
 const live = cfg.supabaseUrl && cfg.supabaseAnonKey ? createLive(cfg) : null;
 let api = live || createDemo(), site = { demo: false, problem: '' };
 if (live && window.top !== window.self) { document.body.textContent = 'ไม่อนุญาตให้แสดงระบบนี้ในหน้าเว็บอื่น'; throw new Error('framed'); }
-let me = null, settings = {}, rows = [], reveal = false, routeNo = 0;
+let me = null, manuals = {}, settings = {}, rows = [], reveal = false, routeNo = 0;
 const f0 = { q: '', scope: 'open', status: '', ward: '', reason: '', worker: '', fy: '', sort: 'excess' };
 let filt = { ...f0 };
 const S = { num: D.num };
@@ -120,9 +120,12 @@ async function show(s) {
 }
 const hospOptions = v => [h`<option value="">เลือกโรงพยาบาล</option>`, [...Array(12)].map((_, i) => h`<optgroup label="เขตสุขภาพที่ ${i + 1}">${D.hospitals().filter(x => x.region === i + 1 && (x.active || x.code === v)).map(x => h`<option value="${x.code}" ${x.code === v ? h`selected` : ''}>${x.name} (${x.code})</option>`)}</optgroup>`)];
 
+// ลิงก์คู่มือมาจากฐานข้อมูลหลังเข้าระบบแล้วเท่านั้น อ่านไม่ได้ = ไม่แสดงเมนู ไม่ขวางการใช้งาน
+const loadManuals = async () => { try { return Object.fromEntries(Object.entries(await api.myManuals()).filter(([k, v]) => D.ROLE[k] && /^https:\/\//.test(v))); } catch (e) { if (/NOT_SIGNED_IN|CODE_REQUIRED|JWT/.test(e.message)) throw e; console.error(e.message); return {}; } };
+
 async function enter(m) {
   me = m; demoCode = false; const via = portal(); filt = { ...f0 }; reveal = false;
-  try { if (isHosp()) settings = await api.getSettings(); } catch (e) { return onError(e); }
+  try { [manuals, settings] = await Promise.all([loadManuals(), isHosp() ? api.getSettings() : {}]); } catch (e) { return onError(e); }
   resetIdle();
   if (!path.startsWith('/') || path.startsWith('/login') || path === '/demo' || api.demo) setUrl('/', true);
   route();
@@ -133,7 +136,8 @@ async function enter(m) {
 const NAV = () => [
   isHosp() && ['/', 'home', 'ภาพรวม'], isHosp() && ['/cases', 'list', 'ทะเบียนเคส'], isHosp() && ['/follow', 'follow', 'งานติดตาม'], isHosp() && ['/reports', 'file', 'รายงาน'],
   ['region', 'central'].includes(me.role) && ['/', 'map', me.role === 'central' ? 'ภาพรวม 12 เขต' : 'ภาพรวมเขต'], me.role === 'central' && ['/hospitals', 'building', 'โรงพยาบาล'], me.role === 'sysadmin' && ['/', 'home', 'ภาพรวมระบบ'], me.role === 'sysadmin' && ['/system', 'gear', 'ตั้งค่าระบบ'], !isHosp() && ['/reports', 'file', 'รายงาน'],
-  isAdmin() && ['/settings', 'gear', 'ตั้งค่า'], ['hospital_admin', 'sysadmin'].includes(me.role) && ['/users', 'users', 'ผู้ใช้งาน'], ['hospital_admin', 'sysadmin'].includes(me.role) && ['/audit', 'shield', 'บันทึกการเข้าถึง']
+  isAdmin() && ['/settings', 'gear', 'ตั้งค่า'], ['hospital_admin', 'sysadmin'].includes(me.role) && ['/users', 'users', 'ผู้ใช้งาน'], ['hospital_admin', 'sysadmin'].includes(me.role) && ['/audit', 'shield', 'บันทึกการเข้าถึง'],
+  Object.keys(manuals).length > 0 && ['/manual', 'book', 'คู่มือ']
 ].filter(Boolean);
 const scopeName = () => (me.hospital_code ? D.hospName(me.hospital_code) : me.role === 'region' ? `เขตสุขภาพที่ ${me.region}` : 'ส่วนกลาง');
 
@@ -153,7 +157,7 @@ async function route() {
   if (!me && path === '/demo' && api === live && authStep === 'login') return enterDemo();
   if (!me) { demoCode = false; if (authStep === 'login') show({ step: 'login' }); return; }
   const my = ++routeNo, [name = '', id, sub] = path.slice(1).split('/');
-  const VIEWS = { '': isHosp() ? dashboard : ['region', 'central'].includes(me.role) ? overview : adminHome, cases: isHosp() && register, case: isHosp() && caseView, new: canEdit() && caseForm, edit: canEdit() && caseForm, follow: isHosp() && follow, reports: isHosp() ? reports : me.role === 'sysadmin' ? adminReports : areaReports, settings: isAdmin() && settingsView, import: isAdmin() && importView, hospitals: me.role === 'central' && hospView, system: me.role === 'sysadmin' && systemView, users: ['hospital_admin', 'sysadmin'].includes(me.role) && users, audit: ['hospital_admin', 'sysadmin'].includes(me.role) && auditView };
+  const VIEWS = { '': isHosp() ? dashboard : ['region', 'central'].includes(me.role) ? overview : adminHome, cases: isHosp() && register, case: isHosp() && caseView, new: canEdit() && caseForm, edit: canEdit() && caseForm, follow: isHosp() && follow, reports: isHosp() ? reports : me.role === 'sysadmin' ? adminReports : areaReports, settings: isAdmin() && settingsView, import: isAdmin() && importView, hospitals: me.role === 'central' && hospView, system: me.role === 'sysadmin' && systemView, manual: Object.keys(manuals).length > 0 && manualView, users: ['hospital_admin', 'sysadmin'].includes(me.role) && users, audit: ['hospital_admin', 'sysadmin'].includes(me.role) && auditView };
   const fn = VIEWS[name];
   if (!fn) return go('/');
   $$('main .panel').forEach(x => x.classList.add('stale'));
@@ -507,15 +511,23 @@ async function editUser(b) {
   if (d.role === 'region' && !reg) return toast('กรุณาเลือกเขตสำหรับบทบาทนี้', true);
   await api.setUser({ id: u.id, role: d.role, hospital_code: hosp, region: reg, active: !!d.active }); toast('บันทึกสิทธิ์แล้ว'); await route();
 }
+async function manualView() {
+  manuals = await loadManuals(); const ks = Object.keys(D.ROLE).filter(k => manuals[k]).sort((a, b) => (b === me.role) - (a === me.role));
+  return () => page('คู่มือการใช้งาน', h`<section class="panel">${ks.length ? h`<ul class="manuals">${ks.map(k => h`<li>${icon('book')}<div><b>คู่มือสำหรับ${D.ROLE[k]}</b><small>${new URL(manuals[k]).hostname}</small></div><a class="btn ${k === me.role ? 'primary' : 'ghost'}" href="${manuals[k]}" target="_blank" rel="noopener noreferrer">เปิดคู่มือ<span class="sr"> ${D.ROLE[k]} (แท็บใหม่)</span></a></li>`)}</ul><p class="hint">คู่มือเปิดในแท็บใหม่ ถ้าเปิดไม่ได้หรือระบบขอสิทธิ์ ให้แจ้งผู้ดูแลระบบ</p>` : h`<p class="empty">ยังไม่มีคู่มือสำหรับบทบาทนี้</p>`}</section>`, { sub: D.ROLE[me.role] });
+}
+const manualForm = c => h`<section class="panel"><h2>ลิงก์คู่มือ</h2>${c.manuals ? h`<p>วางลิงก์ของแต่ละบทบาท ผู้ใช้จะเห็นเมนู "คู่มือ" หลังเข้าระบบ เว้นว่างไว้ถ้ายังไม่มี</p>${c.manuals_at && h`<p class="hint">แก้ไขล่าสุด ${D.thDateTime(c.manuals_at)} โดย ${c.manuals_by}</p>`}
+      <form data-form="manuals"><div class="fields two">${Object.entries(D.ROLE).map(([k, t]) => h`<label>${t}<input name="${k}" type="url" value="${c.manuals[k] || ''}" pattern="https://.+" title="ลิงก์ต้องขึ้นต้นด้วย https://" maxlength="1000" placeholder="https://" autocomplete="off" spellcheck="false">${k === 'staff' && h`<small>ผู้ดูแลระดับโรงพยาบาลเห็นฉบับนี้ด้วย</small>`}${k === 'sysadmin' && h`<small>เห็นเฉพาะผู้ดูแลระบบกลาง</small>`}</label>`)}</div><p class="alert" role="alert" hidden></p><div class="actions"><button class="btn primary">บันทึกลิงก์คู่มือ</button></div></form>
+      <ul class="plainlist"><li>ระบบซ่อนลิงก์จากผู้ที่ยังไม่เข้าระบบ แต่ไม่ได้ล็อกตัวไฟล์ ผู้ที่ได้ลิงก์ไปเปิดได้ตามสิทธิ์ที่ตั้งไว้ในที่เก็บไฟล์</li><li>ก่อนบันทึก ให้ลองเปิดลิงก์ในหน้าต่างไม่ระบุตัวตน เพื่อดูว่าผู้ใช้เปิดได้จริง</li></ul>` : h`<p class="alert">ฐานข้อมูลยังไม่รองรับลิงก์คู่มือ ให้รัน 02_functions.sql ใน Supabase ก่อน</p>`}</section>`;
 async function systemView() {
   const c = await api.getSystem(), url = location.href.split('#')[0] + '#/demo';
   return () => page('ตั้งค่าระบบ', h`<section class="panel"><div class="sw"><div><h2>โหมดสาธิต <span class="badge u-${c.demo_enabled ? 'on' : 'off'}">${c.demo_enabled ? 'เปิดอยู่' : 'ปิดอยู่'}</span></h2><p>${c.demo_enabled ? 'ผู้ที่เปิดเว็บนี้เห็นปุ่ม "ทดลองโหมดสาธิต" และลองใช้ด้วยข้อมูลสมมติได้โดยไม่ต้องมีบัญชี' : 'ไม่มีทางเข้าโหมดสาธิตบนเว็บนี้ ลิงก์สาธิตที่เคยส่งไปก็เข้าไม่ได้'}</p>${c.changed_at && h`<p class="hint">เปลี่ยนล่าสุด ${D.thDateTime(c.changed_at)} โดย ${c.changed_by}</p>`}</div>
       <button class="btn ${c.demo_enabled ? 'danger' : 'primary'}" data-act="demo-set" data-on="${String(!c.demo_enabled)}">${c.demo_enabled ? 'ปิดโหมดสาธิต' : 'เปิดโหมดสาธิต'}</button></div>
       ${c.demo_enabled && !api.demo && h`<p>ลิงก์เข้าโหมดสาธิตโดยตรง: <code>${url}</code></p>`}
-      <ul class="plainlist"><li>โหมดสาธิตไม่ติดต่อกับข้อมูลผู้ป่วยจริง การเปิดหรือปิดไม่กระทบเคสและบัญชีในระบบ</li><li>เมื่อปิด ผู้ที่กำลังลองใช้อยู่จะถูกพากลับหน้าเข้าระบบภายใน 1 นาที</li><li>มีผลเฉพาะเว็บนี้ ลิงก์หรือไฟล์ตัวอย่างที่แชร์แยกไว้ที่อื่น ต้องยกเลิกการแชร์ที่ต้นทาง</li></ul>${api.demo && h`<p class="demo-note">ขณะนี้อยู่ในโหมดสาธิต ปุ่มนี้ทดลองกดได้ แต่ไม่มีผลกับเว็บจริง</p>`}</section>`, { sub: 'ผู้ดูแลระบบกลาง' });
+      <ul class="plainlist"><li>โหมดสาธิตไม่ติดต่อกับข้อมูลผู้ป่วยจริง การเปิดหรือปิดไม่กระทบเคสและบัญชีในระบบ</li><li>เมื่อปิด ผู้ที่กำลังลองใช้อยู่จะถูกพากลับหน้าเข้าระบบภายใน 1 นาที</li><li>มีผลเฉพาะเว็บนี้ ลิงก์หรือไฟล์ตัวอย่างที่แชร์แยกไว้ที่อื่น ต้องยกเลิกการแชร์ที่ต้นทาง</li></ul>${api.demo && h`<p class="demo-note">ขณะนี้อยู่ในโหมดสาธิต ปุ่มนี้ทดลองกดได้ แต่ไม่มีผลกับเว็บจริง</p>`}</section>${manualForm(c)}`, { sub: 'ผู้ดูแลระบบกลาง' });
 }
 async function setDemo(b) {
   const on = b.dataset.on === 'true';
+  if (dirty) return toast('มีลิงก์คู่มือที่ยังไม่บันทึก กดบันทึกลิงก์คู่มือก่อน', true);
   if (!on && !(await dialog({ title: 'ปิดโหมดสาธิต', body: h`<p>ปุ่มและลิงก์โหมดสาธิตบนเว็บนี้จะใช้ไม่ได้ทันที เปิดใหม่ได้ทุกเมื่อ</p>`, ok: 'ปิดโหมดสาธิต', danger: true }))) return;
   await api.setDemoEnabled(on); toast(api.demo ? 'ตัวอย่าง ไม่มีผลกับเว็บจริง' : on ? 'เปิดโหมดสาธิตแล้ว' : 'ปิดโหมดสาธิตแล้ว'); await route();
 }
@@ -560,6 +572,7 @@ const FORM = {
     if (letters.some(l => !l.letter_no.trim() && !l.agency.trim())) throw new Error('หนังสือฉบับใหม่ต้องมีเลขที่หนังสือหรือหน่วยงานปลายทาง');
     d.letters = [...cur.letters.map(l => ({ ...l, status: $(`[data-lid="${l.id}"]`, f).value })), ...letters]; await api.addProgress(cur.id, d); dirty = false; letters = []; toast('บันทึกความคืบหน้าแล้ว'); await route(); },
   case: async f => { const d = validate(f); if (!d) return; const id = await api.saveCase({ ...d, id: cur.id, version: cur.version, letters: letters.filter(l => l.letter_no || l.agency) }); dirty = false; toast('บันทึกเคสแล้ว'); go('/case/' + id); },
+  manuals: async f => { await api.setManuals(Object.fromEntries(new FormData(f))); dirty = false; manuals = await loadManuals(); await route(); toast(api.demo ? 'ตัวอย่าง: บันทึกแล้ว ไม่มีผลกับเว็บจริง' : 'บันทึกลิงก์คู่มือแล้ว'); },
   settings: async f => {
     if ($('#newopt').value.trim()) addOpt();
     const L = Object.fromEntries(Object.entries(edit).map(([k, a]) => [k, a.map(x => x.trim()).filter(Boolean)])), dup = Object.entries(L).find(([, a]) => new Set(a).size < a.length); if (dup) { tab = dup[0]; drawOpts(); throw new Error(`หมวด${LISTS[dup[0]][0]}มีรายการซ้ำกัน`); }
@@ -586,7 +599,7 @@ document.addEventListener('submit', e => {
 let qt;
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.closest('[data-form=case], [data-form=settings]')) dirty = true;
+  if (t.closest('[data-form=case], [data-form=settings], [data-form=manuals]')) dirty = true;
   if (t.closest('[data-form=progress]') && (t.name === 'note' || t.closest('.letter-row'))) dirty = true;
   if (t.dataset.k || t.closest('.letter-row')) { const r = t.closest('.letter-row'); if (r) letters[Number(r.dataset.i)][t.dataset.k] = t.value; }
   if ('opt' in t.dataset) edit[tab][Number(t.closest('li').dataset.i)] = t.value;
@@ -612,7 +625,7 @@ window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); })
 
 /* ======================= หมดเวลาอัตโนมัติ ======================= */
 let idleAt = 0, warned = false;
-function clearState() { dirty = false; demoCode = false; cur = full = ov = imp = repData = shown = null; repKey = ''; rep = {}; settings = {}; ulist = []; hlist = []; letters = []; rows = []; selRegion = null; me = null; }
+function clearState() { dirty = false; demoCode = false; cur = full = ov = imp = repData = shown = null; repKey = ''; rep = {}; settings = {}; manuals = {}; ulist = []; hlist = []; letters = []; rows = []; selRegion = null; me = null; }
 async function logout() { const d = $('#dialog'); if (d.open) d.close(); const role = me && me.role; clearState(); await api.logout(); setUrl(role && api.demo ? '/login/' + role : '/login', true); await start(); }
 function resetIdle() { idleAt = Date.now() + (cfg.idleMinutes || 15) * 60e3; warned = false; }
 ['pointerdown', 'keydown', 'scroll'].forEach(x => document.addEventListener(x, () => { if (me) resetIdle(); }, { passive: true, capture: true }));

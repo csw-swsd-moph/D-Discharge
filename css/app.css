@@ -154,6 +154,7 @@ dialog{border:0;border-radius:14px;padding:24px;width:min(460px,calc(100vw - 32p
 .rep-head .demo-note{color:#8a4a06;font-weight:600}
 .mode{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin:22px 0 0;padding:14px 16px;border:1px dashed #8c9fae;border-radius:var(--r);background:#fff}.mode p{margin:0;flex:1 1 240px;font-size:.96rem}.mode.demo{margin:0 0 20px;background:var(--amber-l);border:1px solid #f0cf9e;color:#6b3a05}
 .demo-bar .btn.link{min-height:26px;padding:0 6px;color:#6b3a05}
+.manuals{list-style:none;margin:0 0 12px;padding:0}.manuals li{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;padding:14px 0;border-bottom:1px solid var(--line)}.manuals li>div{flex:1 1 220px}.manuals b,.manuals small{display:block}.manuals small{color:var(--muted);overflow-wrap:anywhere}.manuals .ic{color:var(--teal-d)}
 .sw{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:flex-start;margin-bottom:12px}.sw>div{flex:1 1 320px}.sw h2 .badge{margin-left:6px}code{overflow-wrap:anywhere;background:#eef3f5;padding:2px 6px;border-radius:4px}
 .sysname{display:block;color:var(--teal,#00786c);white-space:nowrap}.brand b{white-space:nowrap}
 .mode.wait{visibility:hidden}.no-demo .boot-login .mode{display:none}.boot-plain .boot-login{visibility:hidden}.boot-plain .auth.boot-login{min-height:0;height:0;overflow:hidden}.boot-login input:disabled{background:#fff}.boot-login .btn,.boot-login input{pointer-events:none}

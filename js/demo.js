@@ -50,7 +50,7 @@ const maskId = t => (t ? '•••' + t.slice(-4) : '');
 export function createDemo() {
   const cases = Array.from({ length: 46 }, (_, i) => make(i));
   const audit = [];
-  let me = null, next = 200, sys = { demo_enabled: true };
+  let me = null, next = 200, sys = { demo_enabled: true, manuals: {} };
   let settings = { critical_days: CRITICAL, wards: WARDS, agencies: AGENCIES, facilities: FACILITIES, workers: WORKERS };
   const users = [
     { id: uid(), email: 'newstaff@example.go.th', full_name: 'ผู้ใช้ใหม่ ตัวอย่าง', role: null, hospital_code: HOSP, region: null, active: false, created_at: today() },
@@ -189,12 +189,19 @@ export function createDemo() {
     },
     async adminReport(from, to) {
       can('sysadmin'); const daily = usage.filter(x => x.d >= from && x.d <= to), tot = daily.reduce((s, x) => s + x.n, 0), act = { open_case: .42, progress_note: .2, sign_in: .17, reveal_list: .09, edit_case: .05, create_case: .04, area_report: .03 }, live = HOSPITALS.filter(([c]) => others.some(o => o.hospital_code === c) || c === HOSP);
-      const inR = x => x.at.slice(0, 10) >= from && x.at.slice(0, 10) <= to, S = [...audit.filter(a => ['set_user', 'export', 'delete_case', 'import', 'invite_user', 'save_hospital', 'set_system'].includes(a.action)).map(a => ({ ...a, detail: { ...a.detail, reason: undefined } })), ...SENS].filter(inR);
+      const inR = x => x.at.slice(0, 10) >= from && x.at.slice(0, 10) <= to, S = [...audit.filter(a => ['set_user', 'export', 'delete_case', 'import', 'invite_user', 'save_hospital', 'set_system', 'set_manuals'].includes(a.action)).map(a => ({ ...a, detail: { ...a.detail, reason: undefined } })), ...SENS].filter(inR);
       return copy({ users: users.map(u => ({ ...u, last_seen: u.last_seen || null })), hospitals: hospitals().filter(x => x.active).map(({ code, region, level }) => { const a = code === HOSP ? cases : others.filter(o => o.hospital_code === code); return { code, region, level, cases: a.length, last_entry: a.length ? a.reduce((x, c) => ((c.updated || today()) > x ? c.updated || today() : x), '') : null }; }),
         daily, actions: live.flatMap(([h]) => Object.entries(act).map(([action, f]) => ({ h, action, n: Math.round(tot * f / live.length) }))), sensitive: S });
     },
-    async getSystem() { can('sysadmin'); return { ...sys }; },
-    async setDemoEnabled(on) { can('sysadmin'); sys = { demo_enabled: on, changed_at: new Date().toISOString(), changed_by: me.email }; log('set_system', null, { demo: on }); },
+    async getSystem() { can('sysadmin'); return copy(sys); },
+    async setDemoEnabled(on) { can('sysadmin'); sys = { ...sys, demo_enabled: on, changed_at: new Date().toISOString(), changed_by: me.email }; log('set_system', null, { demo: on }); },
+    async myManuals() { return Object.fromEntries(Object.entries(sys.manuals).filter(([k]) => me.role === 'sysadmin' || k === me.role || (me.role === 'hospital_admin' && k === 'staff'))); },
+    async setManuals(links) {
+      can('sysadmin'); const m = Object.fromEntries(Object.entries(links).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v)), old = sys.manuals;
+      if (Object.values(m).some(v => v.length > 1000 || !/^https:\/\/[^\s"'<>\\/][^\s"'<>\\]*$/.test(v))) fail('MANUAL_LINK');
+      const diff = [...new Set([...Object.keys(old), ...Object.keys(m)])].filter(k => old[k] !== m[k]); if (!diff.length) return;
+      sys = { ...sys, manuals: m, manuals_at: new Date().toISOString(), manuals_by: me.email }; log('set_manuals', null, { manuals: Object.fromEntries(diff.map(k => [k, m[k] || null])) });
+    },
     async listHospitals() { const all = [...cases, ...others]; return hospitals().map(x => { const a = all.filter(c => c.hospital_code === x.code); return { ...x, users: users.filter(u => u.hospital_code === x.code).length, total: a.length, open: a.filter(c => !c.deleted && c.status !== 'closed').length }; }); },
     async saveHospital(d) {
       can('central'); const L = hospitals(), code = String(d.code).trim(), name = d.name.trim().replace(/^(โรงพยาบาล|รพ\.)\s*/, ''), region = Number(d.region), o = L.find(x => x.code === code);

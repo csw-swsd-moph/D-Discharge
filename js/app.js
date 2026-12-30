@@ -52,9 +52,13 @@ const authShell = body => h`<main id="main" class="auth"><section class="auth-id
   <section class="auth-form"><div class="auth-card">${body}</div></section></main>`;
 
 async function loadSite() {
-  try { const c = await Promise.race([live.publicConfig(), new Promise((_, no) => setTimeout(() => no(new Error('network timeout')), 8000))]); site = { demo: c.demo_enabled === true, problem: '' }; }
-  catch (e) { site = { demo: false, problem: D.errText(e) }; }   // อ่านค่าไม่ได้ = ไม่แสดงโหมดสาธิต
+  try { const c = await Promise.race([live.publicConfig(), new Promise((_, no) => setTimeout(() => no(new Error('network timeout')), 8000))]); site = { demo: c.demo_enabled === true, problem: '', known: true }; try { localStorage.setItem('dd_demo', site.demo ? '1' : '0'); } catch { /* บางเบราว์เซอร์ปิดไว้ */ } }
+  catch (e) { site = { demo: false, problem: D.errText(e), known: true }; }   // อ่านค่าไม่ได้ = ไม่แสดงโหมดสาธิต
 }
+// หน้าเข้าระบบแสดงทันที ส่วนนี้เติมทีหลังเมื่อถามฐานข้อมูลเสร็จ (ระหว่างรอเว้นที่ไว้ หน้าจะได้ไม่ขยับ)
+const siteTop = () => site.problem && h`<p class="alert" role="alert">${site.problem}</p>`;
+const siteBox = () => (site.demo || (!site.known && !document.documentElement.classList.contains('no-demo'))) && h`<div class="mode ${site.known ? '' : 'wait'}"><p><b>ยังไม่มีบัญชี</b><br>ลองใช้ด้วยข้อมูลสมมติได้</p><button class="btn ghost sm" data-act="demo-on">ทดลองโหมดสาธิต</button></div>`;
+function fillSite() { const t = $('#site-top'), b = $('#site-box'); if (t) mount(t, siteTop() || ''); if (b) mount(b, siteBox() || ''); }
 async function enterDemo() {
   await loadSite();
   if (!site.demo) { setUrl('/login', true); await show(await api.stage()); toast(site.problem || D.errText({ message: 'DEMO_OFF' }), true); return; }
@@ -68,7 +72,7 @@ async function exitDemo(msg) {
 setInterval(async () => { if (live && api.demo) { try { if (!(await live.publicConfig()).demo_enabled) await exitDemo(D.errText({ message: 'DEMO_OFF' })); } catch { /* เน็ตหลุดชั่วคราว รอรอบถัดไป */ } } }, (cfg.demoCheckSeconds || 60) * 1000);
 
 async function start() {
-  if (api === live) { await loadSite(); if (path === '/demo' && !(await live.stage()).me) return enterDemo(); }
+  if (api === live) { if (path === '/demo') { if (!(await live.stage()).me) return enterDemo(); } else loadSite().then(fillSite); }
   try { await show(await api.stage()); } catch (e) { mount(app, authShell(h`<h2>เปิดระบบไม่สำเร็จ</h2><p class="alert">${D.errText(e)}</p><button class="btn primary" data-act="retry">ลองใหม่</button>`)); }
 }
 // โหมดสาธิตมีหน้าเข้าระบบแยกตามบทบาท เช่น #/login/staff
@@ -89,9 +93,9 @@ const roleHead = r => h`<div class="role-head">${icon(D.PORTAL[r][0])}<div><h2>$
 const roleInfo = r => h`<div class="role-info"><b>เข้าแล้วทำอะไรได้</b><ul>${D.PORTAL[r][2].map(x => h`<li>${x}</li>`)}</ul><p>${icon('lock')}${D.PORTAL[r][3]}</p></div>`;
 function loginView() {
   const r = portal(), back = h`<a class="btn link" href="#/login">${icon('back')}เลือกประเภทผู้ใช้อื่น</a>`;
-  if (api === live) return h`${site.problem && h`<p class="alert" role="alert">${site.problem}</p>`}<h2>เข้าสู่ระบบ</h2><p class="muted">ใช้อีเมลที่ได้รับเชิญ ระบบจะเปิดหน้าตามสิทธิ์ของบัญชีให้เอง</p>${steps(0)}<form data-form="login"><label>อีเมล<span class="inp">${icon('mail')}<input name="email" type="email" autocomplete="username" placeholder="name@hospital.go.th" required></span></label>
+  if (api === live) return h`<div id="site-top">${siteTop()}</div><h2>เข้าสู่ระบบ</h2><p class="muted">ใช้อีเมลที่ได้รับเชิญ ระบบจะเปิดหน้าตามสิทธิ์ของบัญชีให้เอง</p>${steps(0)}<form data-form="login"><label>อีเมล<span class="inp">${icon('mail')}<input name="email" type="email" autocomplete="username" placeholder="name@hospital.go.th" required></span></label>
     <label>รหัสผ่าน<span class="inp">${icon('lock')}<input name="password" type="password" autocomplete="current-password" required></span></label><label class="check showpw"><input type="checkbox" data-showpw>แสดงรหัสผ่าน</label><p class="alert" role="alert" hidden></p>
-    <button class="btn primary wide">เข้าสู่ระบบ</button><button type="button" class="btn link" data-act="forgot">ลืมรหัสผ่าน</button></form><p class="audit-note">${icon('shield')}การเปิดดูข้อมูลผู้ป่วยทุกครั้งถูกบันทึกไว้ตรวจสอบย้อนหลัง</p>${site.demo && h`<div class="mode"><p><b>ยังไม่มีบัญชี</b><br>ลองใช้ด้วยข้อมูลสมมติได้</p><button class="btn ghost sm" data-act="demo-on">ทดลองโหมดสาธิต</button></div>`}`;
+    <button class="btn primary wide">เข้าสู่ระบบ</button><button type="button" class="btn link" data-act="forgot">ลืมรหัสผ่าน</button></form><p class="audit-note">${icon('shield')}การเปิดดูข้อมูลผู้ป่วยทุกครั้งถูกบันทึกไว้ตรวจสอบย้อนหลัง</p><div id="site-box">${siteBox()}</div>`;
   if (!r) return h`${live ? h`<div class="mode demo"><p><b>กำลังอยู่ในโหมดสาธิต</b> สิ่งที่กรอกจะไม่ถูกบันทึก</p><button class="btn ghost sm" data-act="demo-off">กลับไปใช้งานจริง</button></div>` : ''}<h2>เลือกประเภทผู้ใช้งาน</h2><p class="muted">โหมดสาธิต ข้อมูลทุกรายการเป็นข้อมูลสมมติ เลือกดูหน้าเข้าระบบของแต่ละบทบาทได้</p>
     ${[['โรงพยาบาล', ['staff', 'viewer', 'hospital_admin']], ['เขตและส่วนกลาง', ['region', 'central', 'sysadmin']]].map(([t, a]) => h`<h3>${t}</h3><div class="roles">${a.map(k => h`<a class="role" href="#/login/${k}" data-role="${k}">${icon(D.PORTAL[k][0])}<span><b>${D.ROLE[k]}</b><small>${D.PORTAL[k][1]}</small></span></a>`)}</div>`)}`;
   return h`${back}${roleHead(r)}${steps(demoCode ? 1 : 0)}${demoCode

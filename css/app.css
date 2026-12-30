@@ -156,3 +156,4 @@ dialog{border:0;border-radius:14px;padding:24px;width:min(460px,calc(100vw - 32p
 .demo-bar .btn.link{min-height:26px;padding:0 6px;color:#6b3a05}
 .sw{display:flex;flex-wrap:wrap;gap:14px 24px;justify-content:space-between;align-items:flex-start;margin-bottom:12px}.sw>div{flex:1 1 320px}.sw h2 .badge{margin-left:6px}code{overflow-wrap:anywhere;background:#eef3f5;padding:2px 6px;border-radius:4px}
 .sysname{display:block;color:var(--teal,#00786c);white-space:nowrap}.brand b{white-space:nowrap}
+.mode.wait{visibility:hidden}.no-demo .boot-login .mode{display:none}.boot-plain .boot-login{visibility:hidden}.boot-plain .auth.boot-login{min-height:0;height:0;overflow:hidden}.boot-login input:disabled{background:#fff}.boot-login .btn,.boot-login input{pointer-events:none}

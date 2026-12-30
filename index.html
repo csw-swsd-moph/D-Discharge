@@ -11,12 +11,27 @@
 <link rel="icon" type="image/png" href="assets/icon.png">
 <link rel="stylesheet" href="css/app.css">
 <script src="config.js"></script>
+<script src="js/boot.js"></script>
 <script src="vendor/supabase.js" defer></script>
 <script type="module" src="js/app.js"></script>
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/domain.js">
+<link rel="modulepreload" href="js/hospitals.js">
+<link rel="modulepreload" href="js/live.js">
+<link rel="modulepreload" href="js/demo.js">
+<link rel="modulepreload" href="js/import.js">
+<link rel="modulepreload" href="js/reports.js">
 </head>
 <body>
 <a class="skip" href="#main">ข้ามไปยังเนื้อหา</a>
-<div id="app"><p class="boot" role="status">กำลังเปิดระบบ…</p></div>
+<div id="app"><!-- หน้าเข้าระบบที่เห็นทันทีระหว่างโหลดโปรแกรม หน้าตาตรงกับ loginView ใน js/app.js -->
+<main id="main" class="auth boot-login" aria-busy="true"><section class="auth-id"><div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
+  <span class="seal"><img src="assets/logo.png" width="200" height="200" alt="ตราคณะกรรมการพัฒนาระบบบริการสังคมสงเคราะห์และสวัสดิการสังคม กระทรวงสาธารณสุข"></span>
+  <h1><span class="sysname">D-Discharge</span> ระบบบันทึกและติดตาม<wbr>ผู้ป่วยจำหน่ายยาก</h1><p class="scope">โรงพยาบาลในสังกัดสำนักงานปลัดกระทรวงสาธารณสุข 12 เขตสุขภาพ</p><p class="org">คณะกรรมการพัฒนาระบบบริการสังคมสงเคราะห์<wbr>และสวัสดิการสังคม</p></section>
+  <section class="auth-form"><div class="auth-card"><h2>เข้าสู่ระบบ</h2><p class="muted">ใช้อีเมลที่ได้รับเชิญ ระบบจะเปิดหน้าตามสิทธิ์ของบัญชีให้เอง</p><ol class="steps"><li class="now"><b>1</b>รหัสผ่าน</li><li><b>2</b>รหัสจากอีเมล</li><li><b>3</b>เข้าใช้งาน</li></ol>
+  <form><label>อีเมล<span class="inp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM3.5 6.5 12 13l8.5-6.5"/></svg><input type="email" placeholder="name@hospital.go.th" disabled></span></label>
+  <label>รหัสผ่าน<span class="inp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 018 0v4"/></svg><input type="password" disabled></span></label><label class="check showpw"><input type="checkbox" disabled>แสดงรหัสผ่าน</label>
+  <button type="button" class="btn primary wide">เข้าสู่ระบบ</button><button type="button" class="btn link">ลืมรหัสผ่าน</button></form><p class="audit-note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg>การเปิดดูข้อมูลผู้ป่วยทุกครั้งถูกบันทึกไว้ตรวจสอบย้อนหลัง</p><div class="mode wait"><p><b>ยังไม่มีบัญชี</b><br>ลองใช้ด้วยข้อมูลสมมติได้</p><button type="button" class="btn ghost sm">ทดลองโหมดสาธิต</button></div></div></section></main></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="dialog" aria-labelledby="dlg-title"></dialog>
 <noscript>ระบบนี้ต้องเปิดใช้งาน JavaScript</noscript>

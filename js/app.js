@@ -69,9 +69,10 @@ async function start() {
   if (api === live) { await loadSite(); if (path === '/demo' && !(await live.stage()).me) return enterDemo(); }
   try { await show(await api.stage()); } catch (e) { mount(app, authShell(h`<h2>เปิดระบบไม่สำเร็จ</h2><p class="alert">${D.errText(e)}</p><button class="btn primary" data-act="retry">ลองใหม่</button>`)); }
 }
-// หน้าเข้าระบบแยกตามบทบาท: #/login/staff, #/login/viewer, #/login/hospital_admin, #/login/region, #/login/central, #/login/sysadmin
+// โหมดสาธิตมีหน้าเข้าระบบแยกตามบทบาท เช่น #/login/staff
 let authStep = 'login', demoCode = false;
-const portal = () => { const r = (path.match(/^\/login\/(\w+)/) || [])[1]; return D.PORTAL[r] ? r : null; };
+// ใช้งานจริง: หน้าเดียวสำหรับทุกคน ฐานข้อมูลบอกบทบาทเอง ; สาธิต: เลือกบทบาทก่อน เพราะไม่มีบัญชีจริง
+const portal = () => { if (api === live) return null; const r = (path.match(/^\/login\/(\w+)/) || [])[1]; return D.PORTAL[r] ? r : null; };
 const steps = n => h`<ol class="steps" aria-label="ขั้นตอนเข้าสู่ระบบ">${['อีเมลและรหัสผ่าน', 'รหัสจากอีเมล', 'เข้าใช้งาน'].map((t, i) => h`<li class="${i < n ? 'done' : i === n ? 'now' : ''}" ${i === n ? h`aria-current="step"` : ''}><b>${i + 1}</b>${t}</li>`)}</ol>`;
 // หน้ากรอกรหัสที่ส่งทางอีเมล ใช้ร่วมกันทั้งใช้งานจริงและสาธิต
 const maskMail = m => { const [a, b] = m.split('@'); return `${a.slice(0, 2)}•••@${b}`; };
@@ -85,14 +86,14 @@ const roleHead = r => h`<div class="role-head">${icon(D.PORTAL[r][0])}<div><h2>$
 const roleInfo = r => h`<div class="role-info"><b>เข้าแล้วทำอะไรได้</b><ul>${D.PORTAL[r][2].map(x => h`<li>${x}</li>`)}</ul><p>${icon('lock')}${D.PORTAL[r][3]}</p></div>`;
 function loginView() {
   const r = portal(), back = h`<a class="btn link" href="#/login">${icon('back')}เลือกประเภทผู้ใช้อื่น</a>`;
-  if (!r) return h`${live && api.demo ? h`<div class="mode demo"><p><b>กำลังอยู่ในโหมดสาธิต</b> สิ่งที่กรอกจะไม่ถูกบันทึก</p><button class="btn ghost sm" data-act="demo-off">กลับไปใช้งานจริง</button></div>` : ''}${site.problem && !api.demo && h`<p class="alert" role="alert">${site.problem}</p>`}<h2>${live && !api.demo ? 'เข้าสู่ระบบใช้งานจริง' : 'เลือกประเภทผู้ใช้งาน'}</h2><p class="muted">${api.demo ? 'โหมดสาธิต ข้อมูลทุกรายการเป็นข้อมูลสมมติ เลือกดูหน้าเข้าระบบของแต่ละบทบาทได้' : 'แต่ละบทบาทมีหน้าเข้าระบบของตนเอง บันทึกหน้าของคุณไว้ในรายการโปรดได้'}</p>
-    ${[['โรงพยาบาล', ['staff', 'viewer', 'hospital_admin']], ['เขตและส่วนกลาง', ['region', 'central', 'sysadmin']]].map(([t, a]) => h`<h3>${t}</h3><div class="roles">${a.map(k => h`<a class="role" href="#/login/${k}" data-role="${k}">${icon(D.PORTAL[k][0])}<span><b>${D.ROLE[k]}</b><small>${D.PORTAL[k][1]}</small></span></a>`)}</div>`)}${live && !api.demo && site.demo ? h`<div class="mode"><p><b>ยังไม่มีบัญชี หรืออยากลองก่อน</b> โหมดสาธิตใช้ข้อมูลสมมติ แยกจากข้อมูลจริงทั้งหมด</p><button class="btn ghost sm" data-act="demo-on">ทดลองโหมดสาธิต</button></div>` : ''}`;
-  if (api.demo) return h`${back}${roleHead(r)}${steps(demoCode ? 1 : 0)}${demoCode
+  if (api === live) return h`${site.problem && h`<p class="alert" role="alert">${site.problem}</p>`}<h2>เข้าสู่ระบบ</h2><p class="muted">ใช้อีเมลที่ได้รับเชิญ ระบบจะเปิดหน้าตามสิทธิ์ของบัญชีให้เอง</p>${steps(0)}<form data-form="login"><label>อีเมล<input name="email" type="email" autocomplete="username" required></label>
+    <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label><p class="alert" role="alert" hidden></p>
+    <button class="btn primary wide">เข้าสู่ระบบ</button><button type="button" class="btn link" data-act="forgot">ลืมรหัสผ่าน</button></form><p class="muted small">การเปิดดูข้อมูลผู้ป่วยทุกครั้งถูกบันทึกไว้ตรวจสอบย้อนหลัง</p>${site.demo && h`<div class="mode"><p><b>ยังไม่มีบัญชี หรืออยากลองก่อน</b> โหมดสาธิตใช้ข้อมูลสมมติ แยกจากข้อมูลจริงทั้งหมด</p><button class="btn ghost sm" data-act="demo-on">ทดลองโหมดสาธิต</button></div>`}`;
+  if (!r) return h`${live ? h`<div class="mode demo"><p><b>กำลังอยู่ในโหมดสาธิต</b> สิ่งที่กรอกจะไม่ถูกบันทึก</p><button class="btn ghost sm" data-act="demo-off">กลับไปใช้งานจริง</button></div>` : ''}<h2>เลือกประเภทผู้ใช้งาน</h2><p class="muted">โหมดสาธิต ข้อมูลทุกรายการเป็นข้อมูลสมมติ เลือกดูหน้าเข้าระบบของแต่ละบทบาทได้</p>
+    ${[['โรงพยาบาล', ['staff', 'viewer', 'hospital_admin']], ['เขตและส่วนกลาง', ['region', 'central', 'sysadmin']]].map(([t, a]) => h`<h3>${t}</h3><div class="roles">${a.map(k => h`<a class="role" href="#/login/${k}" data-role="${k}">${icon(D.PORTAL[k][0])}<span><b>${D.ROLE[k]}</b><small>${D.PORTAL[k][1]}</small></span></a>`)}</div>`)}`;
+  return h`${back}${roleHead(r)}${steps(demoCode ? 1 : 0)}${demoCode
     ? codeView(`${r.replace('_', '.')}@example.go.th`, true)
     : h`<form data-form="demo-login"><label>อีเมลหน่วยงาน<input value="${r.replace('_', '.')}@example.go.th" readonly></label><label>รหัสผ่าน<input type="password" value="demo-demo-demo" readonly autocomplete="off"></label><p class="hint">ตัวอย่างใส่ค่าไว้ให้แล้ว ไม่ต้องกรอกรหัสผ่านจริง</p><button class="btn primary wide">เข้าสู่ระบบ</button></form>`}${roleInfo(r)}`;
-  return h`${back}${roleHead(r)}${steps(0)}<form data-form="login"><label>อีเมลหน่วยงาน<input name="email" type="email" autocomplete="username" required></label>
-    <label>รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label><p class="alert" role="alert" hidden></p>
-    <button class="btn primary wide">เข้าสู่ระบบ</button><button type="button" class="btn link" data-act="forgot">ลืมรหัสผ่าน</button></form>${roleInfo(r)}<p class="muted small">สิทธิ์จริงขึ้นกับบัญชีของคุณ ไม่ใช่หน้าที่เลือกเข้า การเปิดดูข้อมูลผู้ป่วยทุกครั้งถูกบันทึกไว้ตรวจสอบย้อนหลัง</p>`;
 }
 async function show(s) {
   if (['pending', 'closed', 'ready'].includes(s.step)) { try { D.setHospitals(await api.listHospitals()); } catch (e) { console.error('hospital list: ' + e.message); } }
@@ -103,7 +104,7 @@ async function show(s) {
     login: loginView,
     password: () => h`<h2>ตั้งรหัสผ่านใหม่</h2><form data-form="password"><label>รหัสผ่านใหม่<input name="password" type="password" minlength="12" autocomplete="new-password" required><small>อย่างน้อย 12 ตัวอักษร</small></label>
         <label>พิมพ์รหัสผ่านอีกครั้ง<input name="again" type="password" minlength="12" autocomplete="new-password" required></label><p class="alert" role="alert" hidden></p><button class="btn primary wide">บันทึกรหัสผ่าน</button></form>`,
-    code: () => h`${portal() && roleHead(portal())}${steps(1)}${codeView(s.email)}<button class="btn link" data-act="logout">${icon('back')}ใช้บัญชีอื่น</button>`,
+    code: () => h`<h2>เข้าสู่ระบบ</h2>${steps(1)}${codeView(s.email)}<button class="btn link" data-act="logout">${icon('back')}ใช้บัญชีอื่น</button>`,
     closed: () => h`<h2>โรงพยาบาลนี้ปิดใช้งานแล้ว</h2><p><b>${D.hospName(s.me.hospital_code)}</b> ถูกปิดใช้งานในระบบโดยส่วนกลาง ข้อมูลเดิมยังเก็บไว้ครบ</p><p class="muted">หากย้ายไปปฏิบัติงานที่โรงพยาบาลอื่น ให้แจ้งผู้ดูแลระบบกลางเพื่อเปลี่ยนสังกัดของบัญชี</p><button class="btn ghost" data-act="logout">ออกจากระบบ</button>`,
     pending: () => h`<h2>รอผู้ดูแลอนุมัติ</h2>${s.me.hospital_code ? h`<p>ส่งคำขอแล้วสำหรับ <b>${D.hospName(s.me.hospital_code)}</b> ผู้ดูแลระดับโรงพยาบาลจะเป็นผู้อนุมัติ</p>` : h`<p class="muted">แจ้งชื่อและโรงพยาบาลของคุณเพื่อส่งคำขอ</p>`}
         <form data-form="request"><label>ชื่อ-สกุล<input name="name" value="${s.me.full_name}" minlength="3" required></label><label>โรงพยาบาล<select name="hospital" required>${hospOptions(s.me.hospital_code)}</select></label><p class="alert" role="alert" hidden></p><button class="btn primary wide">ส่งคำขอ</button></form><button class="btn link" data-act="logout">ออกจากระบบ</button>`
@@ -605,7 +606,7 @@ window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); })
 /* ======================= หมดเวลาอัตโนมัติ ======================= */
 let idleAt = 0, warned = false;
 function clearState() { dirty = false; demoCode = false; cur = full = ov = imp = repData = shown = null; repKey = ''; rep = {}; settings = {}; ulist = []; hlist = []; letters = []; rows = []; selRegion = null; me = null; }
-async function logout() { const d = $('#dialog'); if (d.open) d.close(); const role = me && me.role; clearState(); await api.logout(); setUrl(role ? '/login/' + role : '/login', true); await start(); }
+async function logout() { const d = $('#dialog'); if (d.open) d.close(); const role = me && me.role; clearState(); await api.logout(); setUrl(role && api.demo ? '/login/' + role : '/login', true); await start(); }
 function resetIdle() { idleAt = Date.now() + (cfg.idleMinutes || 15) * 60e3; warned = false; }
 ['pointerdown', 'keydown', 'scroll'].forEach(x => document.addEventListener(x, () => { if (me) resetIdle(); }, { passive: true, capture: true }));
 setInterval(() => {
